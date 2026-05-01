@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus AI — Elite AI Consulting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      background: #020202;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Fixed Background Canvas ─────────────────────────────────────────── */
+    #bg-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      z-index: -1;
+      background: #020202;
+    }
+
+    /* ── Loading Screen ──────────────────────────────────────────────────── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #020202;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
+
+    .loading-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.85);
+    }
+    .loading-bar-track {
+      width: 220px;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .loading-bar-fill {
+      height: 100%;
+      background: rgba(255,255,255,0.55);
+      border-radius: 1px;
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+    .loading-pct {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.25);
+    }
+
+    /* ── Navigation ──────────────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.4rem 3rem;
+      background: linear-gradient(to bottom, rgba(2,2,2,0.85) 0%, transparent 100%);
+    }
+
+    .nav-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      background: linear-gradient(135deg, #fff 30%, rgba(255,255,255,0.45) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+      align-items: center;
+    }
+    .nav-links a {
+      color: rgba(255,255,255,0.5);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      transition: color 0.25s;
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta {
+      background: rgba(255,255,255,0.07) !important;
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      color: rgba(255,255,255,0.8) !important;
+      padding: 0.55rem 1.4rem !important;
+      border-radius: 100px;
+      transition: background 0.25s, color 0.25s !important;
+    }
+    .nav-cta:hover {
+      background: rgba(255,255,255,0.14) !important;
+      color: #fff !important;
+    }
+
+    /* ── Sections ────────────────────────────────────────────────────────── */
+    section { height: 200vh; position: relative; }
+
+    /* ── Hero ────────────────────────────────────────────────────────────── */
+    .sec-hero { display: flex; align-items: flex-start; }
+
+    .hero-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 1.75rem;
+    }
+
+    .hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3.2rem, 7.5vw, 7.5rem);
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: -0.035em;
+      margin-bottom: 1.75rem;
+      background: linear-gradient(160deg, #ffffff 0%, rgba(255,255,255,0.42) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: clamp(0.95rem, 1.4vw, 1.2rem);
+      color: rgba(255,255,255,0.42);
+      max-width: 480px;
+      line-height: 1.75;
+      margin-bottom: 3rem;
+      font-weight: 300;
+    }
+
+    .hero-cta {
+      pointer-events: all;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: #fff;
+      color: #020202;
+      padding: 1rem 2.4rem;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
+      text-decoration: none;
+      border: none;
+    }
+    .hero-cta:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 24px 60px rgba(255,255,255,0.12);
+    }
+
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      color: rgba(255,255,255,0.2);
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 44px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.25), transparent);
+      animation: scrollPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.25; transform: scaleY(1); }
+      50%       { opacity: 0.8;  transform: scaleY(1.15); }
+    }
+
+    /* ── Content Sections ─────────────────────────────────────────────────── */
+    .sec-consulting,
+    .sec-training,
+    .sec-adoption,
+    .sec-realestate { display: flex; align-items: flex-start; }
+
+    .section-inner {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 5vw;
+    }
+
+    .sec-consulting .section-inner,
+    .sec-adoption   .section-inner { justify-content: flex-start; }
+
+    .sec-training   .section-inner,
+    .sec-realestate .section-inner { justify-content: flex-end; }
+
+    /* ── Glass Panel ─────────────────────────────────────────────────────── */
+    .glass-panel {
+      background: rgba(10, 10, 10, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.055);
+      border-radius: 24px;
+      padding: 3rem;
+      width: 40vw;
+      min-width: 360px;
+      max-width: 580px;
+      opacity: 0;
+      transform: translateY(100px);
+      will-change: transform, opacity;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255,255,255,0.08) 30%,
+        rgba(255,255,255,0.12) 50%,
+        rgba(255,255,255,0.08) 70%,
+        transparent 100%
+      );
+    }
+
+    .panel-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 100px;
+      padding: 0.4rem 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .panel-tag::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 2.8vw, 2.6rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin-bottom: 1.25rem;
+      color: #fff;
+    }
+    .panel-title em {
+      font-style: normal;
+      color: rgba(255,255,255,0.38);
+    }
+
+    .panel-desc {
+      font-size: 0.915rem;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.82;
+      margin-bottom: 2rem;
+      font-weight: 300;
+    }
+
+    .panel-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .stat-item {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 16px;
+      padding: 1.2rem;
+    }
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .panel-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 2rem;
+    }
+    .panel-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      font-size: 0.865rem;
+      color: rgba(255,255,255,0.52);
+      line-height: 1.65;
+    }
+    .panel-features li::before {
+      content: '→';
+      color: rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      margin-top: 0.08em;
+      font-size: 0.8rem;
+    }
+
+    .panel-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.835rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.02em;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 0.2rem;
+      cursor: pointer;
+      background: transparent;
+      transition: color 0.25s, border-color 0.25s;
+    }
+    .panel-action:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 10;
+      background: #020202;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      padding: 4rem 5vw;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 3rem;
+    }
+
+    .footer-brand .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 1rem;
+    }
+    .footer-brand p {
+      font-size: 0.83rem;
+      color: rgba(255,255,255,0.28);
+      line-height: 1.75;
+      max-width: 240px;
+      font-weight: 300;
+    }
+
+    .footer-col h4 {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.28);
+      margin-bottom: 1.25rem;
+    }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li { margin-bottom: 0.7rem; }
+    .footer-col ul li a {
+      font-size: 0.855rem;
+      color: rgba(255,255,255,0.42);
+      text-decoration: none;
+      transition: color 0.25s;
+      font-weight: 300;
+    }
+    .footer-col ul li a:hover { color: rgba(255,255,255,0.85); }
+
+    .footer-bottom {
+      grid-column: 1 / -1;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      padding-top: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.775rem;
+      color: rgba(255,255,255,0.18);
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .glass-panel { width: 85vw; min-width: unset; max-width: unset; }
+      .sec-consulting .section-inner,
+      .sec-adoption   .section-inner,
+      .sec-training   .section-inner,
+      .sec-realestate .section-inner { justify-content: center; }
+      nav { padding: 1.2rem 1.5rem; }
+      .nav-links { gap: 1.5rem; }
+      .nav-links li:not(:last-child) { display: none; }
+      footer { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Loading Screen ──────────────────────────────────────────────────────── -->
+<div id="loading-screen">
+  <div class="loading-logo">NEXUS AI</div>
+  <div class="loading-bar-track">
+    <div class="loading-bar-fill" id="loading-bar"></div>
+  </div>
+  <div class="loading-pct" id="loading-pct">0%</div>
+</div>
+
+<!-- ── Background Canvas ───────────────────────────────────────────────────── -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ── Navigation ─────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">NEXUS AI</div>
+  <ul class="nav-links">
+    <li><a href="#consulting">Consulting</a></li>
+    <li><a href="#training">Training</a></li>
+    <li><a href="#adoption">Adoption</a></li>
+    <li><a href="#realestate">Real Estate AI</a></li>
+    <li><a href="#" class="nav-cta">Get Started</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ───────────────────────────────────────────────────────────────── -->
+<section class="sec-hero" id="hero">
+  <div class="hero-sticky">
+    <div class="hero-eyebrow">The Future of Intelligence — Available Now</div>
+    <h1 class="hero-title">
+      Where Human<br>Vision Meets<br>AI Precision
+    </h1>
+    <p class="hero-sub">
+      We architect intelligent systems that transform how enterprises think, operate, and lead. Not AI for its own sake — AI with purpose.
+    </p>
+    <a href="#consulting" class="hero-cta">
+      Explore Our Practice
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2.5 7.5h10M9 3.5l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+    <div class="hero-scroll-hint">
+      <div class="scroll-line"></div>
+      Scroll
+    </div>
+  </div>
+</section>
+
+<!-- ── CONSULTING ─────────────────────────────────────────────────────────── -->
+<section class="sec-consulting" id="consulting">
+  <div class="section-inner">
+    <div class="glass-panel" id="panel-consulting">
+      <div class="panel-tag">AI Consulting</div>
+      <h2 class="panel-title">
+        Strategic AI<br><em>Architecture</em> &amp;<br>Transformation
+      </h2>
+      <p class="panel-desc">
+        We embed with your leadership team to design AI strategies that aren't just technically sound — they're organizationally viable, economically defensible, and competitively devastating. Our approach begins at the board level and permeates every operational layer.
+      </p>
+      <div class="panel-stats">
+        <div class="stat-item">
+          <div class="stat-value">340%</div>
+          <div class="stat-label">Avg. ROI Year 1</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">18mo</div>
+          <div class="stat-label">To Full Transformation</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">94%</div>
+          <div class="stat-label">Client Retention</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">$2.4B</div>
+          <div class="stat-label">Client Value Created</div>
+        </div>
+      </div>
+      <ul class="panel-features">
+        <li>C-suite AI readiness assessment and multi-year roadmap development</li>
+        <li>Enterprise data infrastructure audit and modernization strategy</li>
+        <li>Build-vs-buy decision frameworks and vendor selection</li>
+        <li>AI governance, ethics board setup, and risk mitigation policy</li>
+      </ul>
+      <button class="panel-action">Start with a Discovery Call →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── TRAINING ───────────────────────────────────────────────────────────── -->
+<section class="sec-training" id="training">
+  <div class="section-inner">
+    <div class="glass-panel" id="panel-training">
+      <div class="panel-tag">AI Training</div>
+      <h2 class="panel-title">
+        Elite Workforce<br><em>Upskilling</em> at<br>Enterprise Scale
+      </h2>
+      <p class="panel-desc">
+        Your technology is only as powerful as the people deploying it. We deliver deeply contextual, role-specific AI training — from executive AI literacy workshops to hands-on engineering intensives — ensuring your entire organization operates at the frontier.
+      </p>
+      <div class="panel-stats">
+        <div class="stat-item">
+          <div class="stat-value">12K+</div>
+          <div class="stat-label">Professionals Trained</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">4.9★</div>
+          <div class="stat-label">Avg. Program Rating</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">60+</div>
+          <div class="stat-label">Custom Curricula</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">3 wks</div>
+          <div class="stat-label">Time to Proficiency</div>
+        </div>
+      </div>
+      <ul class="panel-features">
+        <li>Executive AI fluency and strategic decision-making bootcamps</li>
+        <li>Prompt engineering and LLM orchestration for technical teams</li>
+        <li>Custom LMS integration with granular progress analytics</li>
+        <li>Quarterly curriculum updates tracking model advancements</li>
+      </ul>
+      <button class="panel-action">View Training Catalog →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── ADOPTION ───────────────────────────────────────────────────────────── -->
+<section class="sec-adoption" id="adoption">
+  <div class="section-inner">
+    <div class="glass-panel" id="panel-adoption">
+      <div class="panel-tag">AI Adoption</div>
+      <h2 class="panel-title">
+        Frictionless AI<br><em>Integration</em> Into<br>Live Operations
+      </h2>
+      <p class="panel-desc">
+        The hardest part of AI isn't building it — it's embedding it into organizations designed for a different era. We manage the full change lifecycle: technology integration, workflow redesign, stakeholder alignment, and cultural transformation, with zero operational disruption.
+      </p>
+      <div class="panel-stats">
+        <div class="stat-item">
+          <div class="stat-value">98%</div>
+          <div class="stat-label">On-Time Delivery</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">0-day</div>
+          <div class="stat-label">Avg. Downtime</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">200+</div>
+          <div class="stat-label">Integrations Shipped</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">6 wks</div>
+          <div class="stat-label">Median Go-Live</div>
+        </div>
+      </div>
+      <ul class="panel-features">
+        <li>Parallel-run migration strategy with live fallback and rollback systems</li>
+        <li>API and data pipeline integration across legacy ERP and CRM stacks</li>
+        <li>Employee adoption scorecards and behavioral analytics dashboards</li>
+        <li>90-day hypercare support and SLA guarantee post-deployment</li>
+      </ul>
+      <button class="panel-action">See Our Integration Framework →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── REAL ESTATE ────────────────────────────────────────────────────────── -->
+<section class="sec-realestate" id="realestate">
+  <div class="section-inner">
+    <div class="glass-panel" id="panel-realestate">
+      <div class="panel-tag">Real Estate AI</div>
+      <h2 class="panel-title">
+        Intelligent Systems<br>for the <em>Built</em><br>Environment
+      </h2>
+      <p class="panel-desc">
+        Real estate operates on imperfect information, slow processes, and relationship networks that resist digitization. We change that. Our specialized practice deploys predictive valuation models, deal-flow automation, and portfolio intelligence platforms built for the specific physics of property markets.
+      </p>
+      <div class="panel-stats">
+        <div class="stat-item">
+          <div class="stat-value">$18B</div>
+          <div class="stat-label">Portfolio Value Managed</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">±1.2%</div>
+          <div class="stat-label">Valuation Accuracy</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">40%</div>
+          <div class="stat-label">Faster Deal Closure</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">85+</div>
+          <div class="stat-label">Markets Modeled</div>
+        </div>
+      </div>
+      <ul class="panel-features">
+        <li>AI-powered AVM with hyperlocal micromarket signal integration</li>
+        <li>Automated deal sourcing and off-market opportunity detection</li>
+        <li>Lease abstraction, NOI modeling, and portfolio risk intelligence</li>
+        <li>Tenant behavior analytics and churn prediction engines</li>
+      </ul>
+      <button class="panel-action">Explore Real Estate AI →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-brand">
+    <div class="logo">NEXUS AI</div>
+    <p>The elite AI consulting practice for organizations that intend to lead, not follow.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Services</h4>
+    <ul>
+      <li><a href="#">AI Consulting</a></li>
+      <li><a href="#">Workforce Training</a></li>
+      <li><a href="#">Enterprise Adoption</a></li>
+      <li><a href="#">Real Estate AI</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Company</h4>
+    <ul>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Careers</a></li>
+      <li><a href="#">Press</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Legal</h4>
+    <ul>
+      <li><a href="#">Privacy Policy</a></li>
+      <li><a href="#">Terms of Service</a></li>
+      <li><a href="#">Cookie Policy</a></li>
+    </ul>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Nexus AI. All rights reserved.</span>
+    <span>Architecting the Intelligent Enterprise</span>
+  </div>
+</footer>
+
+<!-- ── Scripts ────────────────────────────────────────────────────────────── -->
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Sequence definitions (actual folder names preserved exactly) ───────────
+  const SEQUENCES = [
+    { dir: 'Asset/Scene1',  count: 420, pad: 3 },
+    { dir: 'Asset/Scene2',  count: 55,  pad: 3 },
+    { dir: 'Asset/Secnce3', count: 420, pad: 3 },
+    { dir: 'Asset/Scence4', count: 420, pad: 3 },
+    { dir: 'Asset/Scence5', count: 420, pad: 3 },
+  ];
+
+  const SECTION_SELECTORS = [
+    '.sec-hero',
+    '.sec-consulting',
+    '.sec-training',
+    '.sec-adoption',
+    '.sec-realestate',
+  ];
+
+  // Proportion of a section's scroll range used for crossfading at boundaries
+  const XFADE = 0.07;
+
+  // ── Canvas ─────────────────────────────────────────────────────────────────
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+
+  // Declared here so resizeCanvas() can reference it safely
+  let renderDirty = true;
+
+  function resizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    renderDirty = true;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  // ── Image cache & loader state ─────────────────────────────────────────────
+  // imageCache[seqIdx] = array of HTMLImageElement (sparse until loaded)
+  const imageCache   = SEQUENCES.map(() => []);
+  const loadState    = SEQUENCES.map(() => 'idle'); // idle | loading | loaded
+
+  function frameSrc(seqIdx, frameIdx) {
+    const { dir, pad } = SEQUENCES[seqIdx];
+    return `${dir}/${String(frameIdx + 1).padStart(pad, '0')}.png`;
+  }
+
+  // Load one sequence; calls onProgress(loaded, total) each time an image settles
+  function loadSequence(seqIdx, onProgress) {
+    if (loadState[seqIdx] !== 'idle') return;
+    loadState[seqIdx] = 'loading';
+    const total = SEQUENCES[seqIdx].count;
+    let   done  = 0;
+
+    for (let i = 0; i < total; i++) {
+      const img = new Image();
+      imageCache[seqIdx][i] = img;
+      img.onload = img.onerror = () => {
+        done++;
+        if (onProgress) onProgress(done, total);
+        if (done === total) loadState[seqIdx] = 'loaded';
+      };
+      img.src = frameSrc(seqIdx, i);
+    }
+  }
+
+  function maybePreload(seqIdx) {
+    if (seqIdx >= 0 && seqIdx < SEQUENCES.length && loadState[seqIdx] === 'idle') {
+      loadSequence(seqIdx);
+    }
+  }
+
+  // ── Render state ──────────────────────────────────────────────────────────
+  // Two-layer crossfade state
+  let rSeqA   = 0, rFrameA = 0;    // primary (background) layer
+  let rSeqB   = -1, rFrameB = 0;   // crossfade target layer (-1 = inactive)
+  let rAlpha  = 0;                  // 0 = full A, 1 = full B
+
+  function setRenderA(seq, frame) {
+    if (rSeqA === seq && rFrameA === frame && rSeqB === -1) return;
+    rSeqA  = seq;  rFrameA = frame;
+    rSeqB  = -1;   rAlpha  = 0;
+    renderDirty = true;
+  }
+
+  function setRenderXfade(seqA, frameA, seqB, frameB, alpha) {
+    rSeqA  = seqA;  rFrameA = frameA;
+    rSeqB  = seqB;  rFrameB = frameB;
+    rAlpha = Math.max(0, Math.min(1, alpha));
+    renderDirty = true;
+  }
+
+  // Draw an image cover-fitted to the canvas
+  function drawCover(img) {
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+    const { naturalWidth: iw, naturalHeight: ih } = img;
+    const cw = canvas.width, ch = canvas.height;
+    const scale = Math.max(cw / iw, ch / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const dx = (cw - dw) * 0.5, dy = (ch - dh) * 0.5;
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function getReadyImage(seqIdx, frameIdx) {
+    const img = imageCache[seqIdx]?.[Math.round(frameIdx)];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+
+  // RAF render loop — only redraws when dirty
+  function renderLoop() {
+    requestAnimationFrame(renderLoop);
+    if (!renderDirty) return;
+    renderDirty = false;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (rAlpha <= 0 || rSeqB < 0) {
+      // Single layer
+      drawCover(getReadyImage(rSeqA, rFrameA));
+    } else if (rAlpha >= 1) {
+      // Fully transitioned to B — promote B→A next tick
+      drawCover(getReadyImage(rSeqB, rFrameB));
+    } else {
+      // Blend A → B
+      const imgA = getReadyImage(rSeqA, rFrameA);
+      const imgB = getReadyImage(rSeqB, rFrameB);
+      if (imgA) {
+        ctx.globalAlpha = 1 - rAlpha;
+        drawCover(imgA);
+      }
+      if (imgB) {
+        ctx.globalAlpha = rAlpha;
+        drawCover(imgB);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  requestAnimationFrame(renderLoop);
+
+  // ── Loading Screen → Site Boot ─────────────────────────────────────────────
+  const loadingScreen = document.getElementById('loading-screen');
+  const loadingBar    = document.getElementById('loading-bar');
+  const loadingPct    = document.getElementById('loading-pct');
+
+  loadSequence(0, (done, total) => {
+    const pct = Math.round((done / total) * 100);
+    loadingBar.style.width = pct + '%';
+    loadingPct.textContent = pct + '%';
+    if (done === total) {
+      setTimeout(bootSite, 350);
+    }
+  });
+
+  // ── Scroll system (booted after seq-1 is ready) ────────────────────────────
+  function bootSite() {
+    loadingScreen.classList.add('hidden');
+    setTimeout(() => { loadingScreen.style.display = 'none'; }, 950);
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Lenis
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      smoothWheel: true,
+    });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(time => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    // ── Per-section sequence scrubbers ───────────────────────────────────────
+    SECTION_SELECTORS.forEach((sel, si) => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+
+      const seqMax  = SEQUENCES[si].count - 1;
+      const hasPrev = si > 0;
+      const hasNext = si < SEQUENCES.length - 1;
+
+      ScrollTrigger.create({
+        trigger:    el,
+        start:      'top top',
+        end:        'bottom top',
+        scrub:      0,
+        onEnter:      () => { maybePreload(si + 1); maybePreload(si + 2); },
+        onEnterBack:  () => { maybePreload(si - 1); },
+        onUpdate(self) {
+          const p = self.progress;
+
+          // Crossfade zone entering from previous section
+          if (hasPrev && p < XFADE) {
+            const alpha     = p / XFADE;
+            const prevMax   = SEQUENCES[si - 1].count - 1;
+            setRenderXfade(si - 1, prevMax, si, 0, alpha);
+            return;
+          }
+
+          // Crossfade zone leaving into next section
+          if (hasNext && p > 1 - XFADE) {
+            const alpha = (p - (1 - XFADE)) / XFADE;
+            setRenderXfade(si, seqMax, si + 1, 0, alpha);
+            return;
+          }
+
+          // Normal scrub within inner range (excluding crossfade zones)
+          const lo     = hasPrev ? XFADE : 0;
+          const hi     = hasNext ? 1 - XFADE : 1;
+          const innerP = Math.max(0, Math.min(1, (p - lo) / (hi - lo)));
+          setRenderA(si, Math.round(innerP * seqMax));
+        },
+      });
+    });
+
+    // ── Glass panel reveal animations ─────────────────────────────────────────
+    const panelMap = [
+      { panelId: 'panel-consulting', sectionSel: '.sec-consulting' },
+      { panelId: 'panel-training',   sectionSel: '.sec-training'   },
+      { panelId: 'panel-adoption',   sectionSel: '.sec-adoption'   },
+      { panelId: 'panel-realestate', sectionSel: '.sec-realestate' },
+    ];
+
+    panelMap.forEach(({ panelId, sectionSel }) => {
+      const panel   = document.getElementById(panelId);
+      const section = document.querySelector(sectionSel);
+      if (!panel || !section) return;
+
+      // Animate in
+      ScrollTrigger.create({
+        trigger:    section,
+        start:      'top 65%',
+        end:        'top 10%',
+        onEnter() {
+          gsap.to(panel, {
+            opacity:  1,
+            y:        0,
+            duration: 1.0,
+            ease:     'power3.out',
+          });
+        },
+        onLeaveBack() {
+          gsap.to(panel, {
+            opacity:  0,
+            y:        100,
+            duration: 0.55,
+            ease:     'power2.in',
+          });
+        },
+      });
+
+      // Pin the panel in centre of viewport for reading while canvas scrubs
+      ScrollTrigger.create({
+        trigger:    section,
+        start:      'top+=25% top',
+        end:        'top+=75% top',
+        pin:        panel,
+        pinSpacing: false,
+      });
+    });
+
+    // ── Hero text parallax fade ───────────────────────────────────────────────
+    const heroSticky = document.querySelector('.hero-sticky');
+    if (heroSticky) {
+      ScrollTrigger.create({
+        trigger: '.sec-hero',
+        start:   'top top',
+        end:     'bottom top',
+        scrub:   true,
+        onUpdate(self) {
+          gsap.set(heroSticky, {
+            opacity: Math.max(0, 1 - self.progress * 2.2),
+            y:       self.progress * -55,
+          });
+        },
+      });
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
